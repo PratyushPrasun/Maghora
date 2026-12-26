@@ -16,9 +16,7 @@ import {
 import { useCart } from "@/hooks/useCart";
 import { formatPrice, formatWeight, calculateDiscount } from "@/lib/utils";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MithilaLotus, MithilaDivider } from "@/components/storefront/MithilaMotifs";
+import { MithilaLotus } from "@/components/storefront/MithilaMotifs";
 
 import type { IProduct } from "@/types/api";
 
