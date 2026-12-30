@@ -12,11 +12,14 @@ import {
   Plus,
   Minus,
   Check,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatPrice, formatWeight, calculateDiscount } from "@/lib/utils";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { MithilaLotus } from "@/components/storefront/MithilaMotifs";
+import { ActionProgressButton, type ActionButtonState } from "@/components/motion";
 
 import type { IProduct } from "@/types/api";
 
@@ -32,7 +35,14 @@ export default function ProductDetails({ product, relatedProducts }: ProductDeta
   const [userSelectedVariantId, setUserSelectedVariantId] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [addedJustNow, setAddedJustNow] = useState(false);
+  const [addBtnState, setAddBtnState] = useState<ActionButtonState>("idle");
+  const resetTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   // Derive default active variant
   const defaultVariantId =
@@ -57,8 +67,10 @@ export default function ProductDetails({ product, relatedProducts }: ProductDeta
   const isAvailable = selectedVariant ? (selectedVariant.isAvailable ?? true) : false;
 
   const handleAddToCart = async () => {
-    if (!selectedVariant || !isAvailable) return;
+    if (!selectedVariant || !isAvailable || addBtnState === "loading") return;
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     try {
+      setAddBtnState("loading");
       await addItem({
         productId: product._id,
         variantId: selectedVariant._id,
@@ -66,10 +78,11 @@ export default function ProductDetails({ product, relatedProducts }: ProductDeta
         product,
         variant: selectedVariant,
       });
-      setAddedJustNow(true);
-      setTimeout(() => setAddedJustNow(false), 2000);
+      setAddBtnState("success");
+      resetTimerRef.current = setTimeout(() => setAddBtnState("idle"), 2000);
     } catch {
-      // toast dispatched in hook
+      setAddBtnState("error");
+      resetTimerRef.current = setTimeout(() => setAddBtnState("idle"), 2200);
     }
   };
 
@@ -260,33 +273,48 @@ export default function ProductDetails({ product, relatedProducts }: ProductDeta
                   </button>
                 </div>
 
-                <button
+                <ActionProgressButton
                   onClick={handleAddToCart}
-                  disabled={!isAvailable || isAddingItem}
-                  className={`h-11 sm:h-12 flex-1 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md ${
-                    addedJustNow
+                  state={addBtnState}
+                  disabled={!isAvailable || (isAddingItem && addBtnState !== "loading")}
+                  className={`h-11 sm:h-12 flex-1 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md ${
+                    addBtnState === "success"
                       ? "bg-[#536B42] text-[#F8EEDC]"
+                      : addBtnState === "error"
+                      ? "bg-[#A3242A] text-white"
                       : isAvailable
-                      ? "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] active:scale-95"
+                      ? "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] active:scale-[0.99]"
                       : "bg-[#E8D7BE] text-[#7B685F] cursor-not-allowed"
                   }`}
-                >
-                  {addedJustNow ? (
+                  idleContent={
                     <>
-                      <Check className="h-4 w-4 stroke-[2.5]" />
-                      <span>Added to Basket</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="h-4 w-4" />
+                      <ShoppingBag className="h-4 w-4 shrink-0" />
                       <span>
                         {isAvailable
                           ? `Add to Basket • ${formatPrice(pricePaise * quantity)}`
                           : "Sold Out"}
                       </span>
                     </>
-                  )}
-                </button>
+                  }
+                  loadingContent={
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                      <span>Adding to Basket...</span>
+                    </>
+                  }
+                  successContent={
+                    <>
+                      <Check className="h-4 w-4 stroke-[2.5] shrink-0" />
+                      <span>Added to Basket</span>
+                    </>
+                  }
+                  errorContent={
+                    <>
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>Could Not Add — Retry</span>
+                    </>
+                  }
+                />
               </div>
 
               {!isAvailable && (

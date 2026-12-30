@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck, Heart, Sparkles, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MithilaLotus, MithilaDivider } from "./MithilaMotifs";
+import { MagneticButton } from "@/components/motion";
 
 export function FinalCTA() {
   return (
@@ -38,24 +39,28 @@ export function FinalCTA() {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <Link href="/products" className="w-full sm:w-auto">
-            <Button
-              size="lg"
-              className="w-full sm:w-auto h-13 px-9 rounded-full bg-[#B85C38] hover:bg-[#9A4928] text-white text-xs font-bold uppercase tracking-wider shadow-lg gap-2 cursor-pointer transition-transform hover:scale-105"
-            >
-              Shop All Flavours <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+          <MagneticButton strength={0.18} maxOffset={5} className="w-full sm:w-auto">
+            <Link href="/products" className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                className="w-full sm:w-auto h-13 px-9 rounded-full bg-[#B85C38] hover:bg-[#9A4928] text-white text-xs font-bold uppercase tracking-wider shadow-lg gap-2 cursor-pointer transition-transform hover:scale-105"
+              >
+                Shop All Flavours <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </MagneticButton>
 
-          <Link href="/categories" className="w-full sm:w-auto">
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full sm:w-auto h-13 px-8 rounded-full border-[#C49A50] text-[#F7F0E3] hover:bg-[#C49A50] hover:text-[#292820] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              Browse Collections
-            </Button>
-          </Link>
+          <MagneticButton strength={0.14} maxOffset={4} className="w-full sm:w-auto">
+            <Link href="/categories" className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:w-auto h-13 px-8 rounded-full border-[#C49A50] text-[#F7F0E3] hover:bg-[#C49A50] hover:text-[#292820] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Browse Collections
+              </Button>
+            </Link>
+          </MagneticButton>
         </div>
 
         {/* Symmetrical divider */}

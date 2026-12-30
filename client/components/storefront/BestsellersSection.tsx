@@ -8,10 +8,11 @@ import { ProductCard } from "./ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { MithilaLotus } from "./MithilaMotifs";
+import { SkeletonHandoff, ProductCardSkeleton } from "@/components/motion";
 
 export function BestsellersSection() {
   // Query bestseller products first, or latest active catalogue
-  const { data, isLoading } = useProducts({ limit: 12, sort: "newest" });
+  const { data, isLoading, isError, refetch } = useProducts({ limit: 12, sort: "newest" });
   const allProducts = data?.products || [];
   const bestsellersOnly = allProducts.filter((p) => p.isBestseller);
   const products = (bestsellersOnly.length > 0 ? bestsellersOnly : allProducts).slice(0, 4);
@@ -44,50 +45,56 @@ export function BestsellersSection() {
           </Link>
         </div>
 
-        {/* Loading Skeletons */}
-        {isLoading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="rounded-3xl border border-[#E2D7C3] p-5 space-y-4 bg-[#F7F0E3]/40">
-                <Skeleton className="aspect-square w-full rounded-2xl bg-[#EFE8DA]" />
-                <Skeleton className="h-3 w-1/3 bg-[#EFE8DA]" />
-                <Skeleton className="h-5 w-3/4 bg-[#EFE8DA]" />
-                <Skeleton className="h-4 w-full bg-[#EFE8DA]" />
-                <div className="flex justify-between items-center pt-2">
-                  <Skeleton className="h-6 w-1/3 bg-[#EFE8DA]" />
-                  <Skeleton className="h-9 w-1/4 rounded-full bg-[#EFE8DA]" />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Empty Catalog State */}
-        {!isLoading && products.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[#E2D7C3] bg-[#F7F0E3]/60 p-12 text-center">
-            <MithilaLotus className="h-10 w-10 text-[#C49A50] mx-auto mb-3" />
-            <h3 className="font-serif text-lg font-bold text-[#292820] mb-1">
-              Fresh Harvest Roasting in Progress
-            </h3>
-            <p className="text-sm text-[#6E685C] max-w-md mx-auto mb-6">
-              Our artisanal makhana batches are freshly prepared every week. Explore all active collections in our shop.
-            </p>
-            <Link href="/products">
-              <Button className="rounded-full bg-[#B85C38] text-white">
-                Browse Shop
+        {/* Products Grid with Smooth Skeleton Handoff */}
+        <SkeletonHandoff
+          isLoading={isLoading}
+          skeleton={
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
+            </div>
+          }
+        >
+          {isError ? (
+            <div className="rounded-3xl border border-[#E2D7C3] bg-[#F7F0E3]/60 p-12 text-center space-y-3">
+              <h3 className="font-serif text-lg font-bold text-[#292820]">
+                Could not load bestselling harvests
+              </h3>
+              <p className="text-sm text-[#6E685C] max-w-md mx-auto">
+                Please check your connection and try again.
+              </p>
+              <Button
+                onClick={() => refetch()}
+                variant="outline"
+                className="rounded-full border-[#C49A50]"
+              >
+                Retry
               </Button>
-            </Link>
-          </div>
-        )}
-
-        {/* Products Grid */}
-        {!isLoading && products.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
-        )}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[#E2D7C3] bg-[#F7F0E3]/60 p-12 text-center">
+              <MithilaLotus className="h-10 w-10 text-[#C49A50] mx-auto mb-3" />
+              <h3 className="font-serif text-lg font-bold text-[#292820] mb-1">
+                Fresh Harvest Roasting in Progress
+              </h3>
+              <p className="text-sm text-[#6E685C] max-w-md mx-auto mb-6">
+                Our artisanal makhana batches are freshly prepared every week. Explore all active collections in our shop.
+              </p>
+              <Link href="/products">
+                <Button className="rounded-full bg-[#B85C38] text-white">
+                  Browse Shop
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+        </SkeletonHandoff>
 
         {/* Mobile View All Button */}
         <div className="mt-8 text-center sm:hidden">

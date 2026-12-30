@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingBag, Check, Loader2 } from "lucide-react";
+import { ShoppingBag, Check, Loader2, AlertCircle } from "lucide-react";
 import { IProduct } from "@/types/api";
 import {
   formatPrice,
@@ -12,6 +12,11 @@ import {
   getProductPackagingImage,
 } from "@/lib/utils";
 import { useCart } from "@/hooks/useCart";
+import {
+  VelocityTiltCard,
+  ActionProgressButton,
+  type ActionButtonState,
+} from "@/components/motion";
 
 interface ProductCardProps {
   product: IProduct;
@@ -19,8 +24,14 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem, isAddingItem } = useCart();
-  const [addedJustNow, setAddedJustNow] = useState(false);
-  const [isPending, setIsPending] = useState(false);
+  const [btnState, setBtnState] = useState<ActionButtonState>("idle");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   // Active or primary variant
   const activeVariants = product.variants?.filter((v) => v.isActive !== false) || [];
@@ -43,10 +54,12 @@ export function ProductCard({ product }: ProductCardProps) {
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!primaryVariant || !isAvailable || isPending || isAddingItem) return;
+    if (!primaryVariant || !isAvailable || btnState === "loading" || isAddingItem) return;
+
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
 
     try {
-      setIsPending(true);
+      setBtnState("loading");
       await addItem({
         productId: product._id,
         variantId: primaryVariant._id,
@@ -54,19 +67,19 @@ export function ProductCard({ product }: ProductCardProps) {
         product,
         variant: primaryVariant,
       });
-      setAddedJustNow(true);
-      setTimeout(() => setAddedJustNow(false), 1800);
+      setBtnState("success");
+      resetTimerRef.current = setTimeout(() => setBtnState("idle"), 1800);
     } catch {
-      // handled by useCart
-    } finally {
-      setIsPending(false);
+      setBtnState("error");
+      resetTimerRef.current = setTimeout(() => setBtnState("idle"), 2000);
     }
   };
 
   return (
-    <article
-      className="group relative flex flex-col justify-between rounded-xl sm:rounded-2xl border border-[#E8D7BE] bg-[#FCFAF7] hover:bg-white hover:border-[#702C32]/45 transition-all duration-200 shadow-[0_2px_8px_-2px_rgba(51,37,31,0.04)] hover:shadow-[0_10px_24px_-6px_rgba(112,44,50,0.10)] w-full p-2.5 sm:p-3.5"
-    >
+    <VelocityTiltCard maxTilt={4}>
+      <article
+        className="group relative flex flex-col justify-between rounded-xl sm:rounded-2xl border border-[#E8D7BE] bg-[#FCFAF7] hover:bg-white hover:border-[#702C32]/45 transition-all duration-200 shadow-[0_2px_8px_-2px_rgba(51,37,31,0.04)] hover:shadow-[0_10px_24px_-6px_rgba(112,44,50,0.10)] w-full h-full p-2.5 sm:p-3.5"
+      >
       {/* Editorial Top Accent Line */}
       <div className="absolute top-0 inset-x-3 sm:inset-x-4 h-[1.5px] bg-[#E8D7BE]/70 group-hover:bg-[#702C32]/60 transition-colors duration-200 rounded-full" />
 
@@ -144,33 +157,43 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* Action Button: Compact, accessible, tactile */}
         {isAvailable ? (
-          <button
+          <ActionProgressButton
             onClick={handleQuickAdd}
-            disabled={isPending || isAddingItem}
-            className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold uppercase tracking-wider flex items-center gap-1 transition-all duration-150 cursor-pointer shrink-0 ${
-              addedJustNow
+            state={btnState}
+            disabled={isAddingItem && btnState !== "loading"}
+            aria-label={`Add ${product.name} to cart`}
+            className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold uppercase tracking-wider shrink-0 ${
+              btnState === "success"
                 ? "bg-[#536B42] text-[#F8EEDC]"
+                : btnState === "error"
+                ? "bg-[#A3242A] text-white"
                 : "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] active:scale-95 shadow-xs"
             }`}
-            aria-label={`Add ${product.name} to cart`}
-          >
-            {addedJustNow ? (
+            idleContent={
               <>
-                <Check className="h-3 w-3 stroke-[2.5]" />
-                <span>Added</span>
-              </>
-            ) : isPending ? (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>Adding</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="h-3 w-3" />
+                <ShoppingBag className="h-3 w-3 shrink-0" />
                 <span>Add</span>
               </>
-            )}
-          </button>
+            }
+            loadingContent={
+              <>
+                <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+                <span>Adding</span>
+              </>
+            }
+            successContent={
+              <>
+                <Check className="h-3 w-3 stroke-[2.5] shrink-0" />
+                <span>Added</span>
+              </>
+            }
+            errorContent={
+              <>
+                <AlertCircle className="h-3 w-3 shrink-0" />
+                <span>Retry</span>
+              </>
+            }
+          />
         ) : (
           <Link
             href={`/products/${product.slug}`}
@@ -180,6 +203,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </Link>
         )}
       </div>
-    </article>
+      </article>
+    </VelocityTiltCard>
   );
 }

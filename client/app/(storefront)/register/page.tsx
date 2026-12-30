@@ -8,10 +8,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAuth } from "@/hooks/useAuth";
+import { Check, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MithilaLotus, MithilaCorner } from "@/components/storefront/MithilaMotifs";
+import { ActionProgressButton, type ActionButtonState } from "@/components/motion";
 
 const registerSchema = z
   .object({
@@ -37,6 +39,14 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect") || "/";
   const { register: registerUser, isRegistering, isAuthenticated } = useAuth();
+  const [submitState, setSubmitState] = React.useState<ActionButtonState>("idle");
+  const resetTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   const {
     register,
@@ -53,16 +63,22 @@ function RegisterForm() {
   }, [isAuthenticated, redirectUrl, router]);
 
   const onSubmit = async (data: RegisterFormData) => {
+    if (submitState === "loading") return;
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     try {
+      setSubmitState("loading");
       await registerUser({
         name: data.name,
         phone: data.phone,
         email: data.email,
         password: data.password,
       });
+      setSubmitState("success");
       router.push(redirectUrl);
     } catch {
       // Toast handled in hook
+      setSubmitState("error");
+      resetTimerRef.current = setTimeout(() => setSubmitState("idle"), 2000);
     }
   };
 
@@ -162,14 +178,37 @@ function RegisterForm() {
               />
             </div>
 
-            <Button
+            <ActionProgressButton
               type="submit"
-              size="lg"
-              isLoading={isRegistering}
-              className="w-full rounded-xl font-serif font-bold uppercase tracking-wider text-xs h-11 bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] shadow-md mt-2 cursor-pointer"
-            >
-              Register Account
-            </Button>
+              state={submitState}
+              disabled={isRegistering && submitState !== "loading"}
+              className={`w-full rounded-xl font-serif font-bold uppercase tracking-wider text-xs h-11 shadow-md mt-2 ${
+                submitState === "success"
+                  ? "bg-[#536B42] text-[#F8EEDC]"
+                  : submitState === "error"
+                  ? "bg-[#A3242A] text-white"
+                  : "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC]"
+              }`}
+              idleContent={<span>Register Account</span>}
+              loadingContent={
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  <span>Creating Account...</span>
+                </>
+              }
+              successContent={
+                <>
+                  <Check className="h-4 w-4 stroke-[2.5] shrink-0" />
+                  <span>Account Created</span>
+                </>
+              }
+              errorContent={
+                <>
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>Try Again</span>
+                </>
+              }
+            />
           </form>
 
           <div className="pt-3 border-t border-[#E8D7BE]/70 text-center text-xs text-[#7B685F]">

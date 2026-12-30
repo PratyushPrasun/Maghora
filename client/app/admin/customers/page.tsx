@@ -24,7 +24,7 @@ export default function AdminCustomersPage() {
   const [page, setPage] = useState(1);
   const limit = 20;
 
-  const { data, isLoading } = useAdminCustomers({
+  const { data, isLoading, isError, refetch } = useAdminCustomers({
     page,
     limit,
     search: search || undefined,
@@ -165,6 +165,16 @@ export default function AdminCustomersPage() {
                     </td>
                   </tr>
                 ))
+              ) : isError ? (
+                <tr>
+                  <td colSpan={9} className="py-12 text-center space-y-2">
+                    <p className="text-sm font-semibold text-foreground">Failed to load customers</p>
+                    <p className="text-xs text-muted-foreground">Please check your connection and try again.</p>
+                    <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-2 h-8 text-xs">
+                      Retry
+                    </Button>
+                  </td>
+                </tr>
               ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-muted-foreground">

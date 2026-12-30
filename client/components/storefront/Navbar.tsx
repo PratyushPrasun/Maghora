@@ -24,6 +24,7 @@ import { useCart } from "@/hooks/useCart";
 import { useCartStore } from "@/stores/useCartStore";
 import { useProducts } from "@/hooks/useProducts";
 import { MithilaLotus } from "./MithilaMotifs";
+import { OriginAwareMenu } from "@/components/motion";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -53,7 +54,10 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollY = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const userDropdownRef = useRef<HTMLDivElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const userTriggerRef = useRef<HTMLButtonElement>(null);
 
   const { data: productsData } = useProducts({ limit: 24 });
   const allProducts = productsData?.products || [];
@@ -127,17 +131,56 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [menuDrawerOpen, searchOpen]);
 
-  // Focus search input when search modal opens
+  // Focus search input when expanded search opens
   useEffect(() => {
     if (searchOpen) {
-      const timer = setTimeout(() => searchInputRef.current?.focus(), 100);
+      const timer = setTimeout(() => {
+        if (window.innerWidth >= 1024) {
+          searchInputRef.current?.focus();
+        } else {
+          mobileSearchInputRef.current?.focus();
+        }
+      }, 90);
       return () => clearTimeout(timer);
     }
   }, [searchOpen]);
 
-  // Lock body scroll when mobile drawer or search is active
+  // Close search on outside click or Escape, and close mobile drawer on Escape
   useEffect(() => {
-    if (menuDrawerOpen || searchOpen) {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (searchOpen) {
+          setSearchOpen(false);
+          searchTriggerRef.current?.focus();
+        } else if (menuDrawerOpen) {
+          setMenuDrawerOpen(false);
+        }
+      }
+    };
+
+    const handleClickOutsideSearch = (e: MouseEvent) => {
+      if (
+        searchOpen &&
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        const mobilePanel = document.getElementById("maghora-mobile-search-panel");
+        if (mobilePanel && mobilePanel.contains(e.target as Node)) return;
+        setSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutsideSearch);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutsideSearch);
+    };
+  }, [searchOpen, menuDrawerOpen]);
+
+  // Lock body scroll only when mobile drawer is active
+  useEffect(() => {
+    if (menuDrawerOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "unset";
@@ -145,32 +188,22 @@ export function Navbar() {
     return () => {
       document.body.style.overflow = "unset";
     };
-  }, [menuDrawerOpen, searchOpen]);
+  }, [menuDrawerOpen]);
 
-  // Gracefully close profile dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        userDropdownRef.current &&
-        !userDropdownRef.current.contains(event.target as Node)
-      ) {
-        setUserDropdownOpen(false);
-      }
-    };
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    setSearchOpen(false);
+    router.push(`/products?search=${encodeURIComponent(q)}`);
+  };
 
-    if (userDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [userDropdownOpen]);
-
-  // Close dropdown on navigation during render
+  // Close dropdown & search on navigation during render
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setUserDropdownOpen(false);
+    setSearchOpen(false);
   }
 
   const isNavbarVisible = isVisible || menuDrawerOpen || searchOpen;
@@ -343,20 +376,144 @@ export function Navbar() {
 
             {/* FAR RIGHT: Search, Account and Cart Icons (Grouped neatly on the right) */}
             <div className="flex items-center justify-end gap-0.5 sm:gap-2 shrink-0">
-              {/* Search Icon */}
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="p-1.5 sm:p-2.5 min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center text-[#33251F]/80 hover:text-[#702C32] hover:bg-[#EEDEC4]/60 rounded-full transition-colors cursor-pointer group"
-                aria-label="Search flavours"
-                title="Search products"
-              >
-                <Search className="h-4.5 w-4.5 sm:h-5 sm:w-5 transition-transform group-hover:scale-105" />
-              </button>
+              {/* Inline Expandable Search (Desktop) / Trigger (Mobile) */}
+              <div className="relative flex items-center" ref={searchContainerRef}>
+                <AnimatePresence initial={false} mode="popLayout">
+                  {searchOpen && (
+                    <motion.form
+                      key="desktop-search-form"
+                      onSubmit={handleSearchSubmit}
+                      initial={{ width: 0, opacity: 0 }}
+                      animate={{ width: 220, opacity: 1 }}
+                      exit={{ width: 0, opacity: 0 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="hidden lg:flex items-center overflow-hidden rounded-full border border-[#E8D7BE] bg-white shadow-xs mr-1"
+                    >
+                      <Search className="h-3.5 w-3.5 text-[#7B685F] ml-3 shrink-0" />
+                      <input
+                        ref={searchInputRef}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search flavours..."
+                        aria-label="Search flavours"
+                        className="w-full h-9 bg-transparent px-2 text-xs text-[#33251F] placeholder:text-[#7B685F]/65 focus:outline-none"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery("")}
+                          aria-label="Clear search query"
+                          className="p-1.5 text-[#7B685F] hover:text-[#702C32] cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </motion.form>
+                  )}
+                </AnimatePresence>
+
+                <button
+                  ref={searchTriggerRef}
+                  type="button"
+                  onClick={() => setSearchOpen((prev) => !prev)}
+                  className="p-1.5 sm:p-2.5 min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center text-[#33251F]/80 hover:text-[#702C32] hover:bg-[#EEDEC4]/60 rounded-full transition-colors cursor-pointer group"
+                  aria-label={searchOpen ? "Close search" : "Search flavours"}
+                  aria-expanded={searchOpen}
+                  title="Search products"
+                >
+                  {searchOpen ? (
+                    <X className="h-4.5 w-4.5 sm:h-5 sm:w-5 transition-transform group-hover:scale-105" />
+                  ) : (
+                    <Search className="h-4.5 w-4.5 sm:h-5 sm:w-5 transition-transform group-hover:scale-105" />
+                  )}
+                </button>
+
+                {/* Desktop Live Results Dropdown anchored beneath the expanded search */}
+                <AnimatePresence>
+                  {searchOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                      transition={{ duration: 0.16, ease: "easeOut" }}
+                      style={{ transformOrigin: "top right" }}
+                      className="hidden lg:block absolute right-0 top-full mt-2.5 w-80 rounded-2xl border border-[#E8D7BE] bg-[#FDF9F0] p-3 shadow-[0_16px_40px_rgba(51,37,31,0.14)] z-50"
+                    >
+                      <div className="max-h-72 overflow-y-auto space-y-1.5 pr-0.5">
+                        {searchQuery.trim() === "" ? (
+                          <div className="text-center py-5 text-[11px] text-[#7B685F]">
+                            <Sparkles className="h-4 w-4 text-[#E8B84E] mx-auto mb-1.5" />
+                            <span>Try &quot;Pink Salt&quot;, &quot;Peri Peri&quot;, or &quot;Mint&quot;</span>
+                          </div>
+                        ) : filteredProducts.length === 0 ? (
+                          <div className="text-center py-5 text-[11px] text-[#7B685F]">
+                            No flavours found for &quot;{searchQuery}&quot;
+                          </div>
+                        ) : (
+                          <>
+                            {filteredProducts.slice(0, 6).map((p) => {
+                              const img =
+                                p.images?.find((i) => i.isPrimary)?.url ||
+                                p.images?.[0]?.url ||
+                                "/logo-mark.png";
+                              const price = p.variants?.[0]?.pricePaise
+                                ? `₹${(p.variants[0].pricePaise / 100).toFixed(0)}`
+                                : "";
+
+                              return (
+                                <Link
+                                  key={p._id}
+                                  href={`/products/${p.slug}`}
+                                  onClick={() => setSearchOpen(false)}
+                                  className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 hover:bg-white border border-[#E8D7BE]/60 transition-all group cursor-pointer"
+                                >
+                                  <div className="relative h-10 w-10 rounded-lg bg-[#F8EEDC] overflow-hidden shrink-0 border border-[#E8D7BE]/50">
+                                    <Image
+                                      src={img}
+                                      alt={p.name}
+                                      fill
+                                      className="object-contain p-1 group-hover:scale-105 transition-transform"
+                                    />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-serif font-bold text-[#33251F] group-hover:text-[#702C32] truncate transition-colors">
+                                      {p.name}
+                                    </p>
+                                    {p.shortDescription && (
+                                      <p className="text-[10px] text-[#7B685F] truncate">
+                                        {p.shortDescription}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {price && (
+                                    <span className="text-[11px] font-bold text-[#702C32] shrink-0 font-serif">
+                                      {price}
+                                    </span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                            <Link
+                              href={`/products?search=${encodeURIComponent(searchQuery.trim())}`}
+                              onClick={() => setSearchOpen(false)}
+                              className="block text-center pt-2 pb-1 text-[11px] font-serif font-bold uppercase tracking-wider text-[#702C32] hover:underline"
+                            >
+                              View all results →
+                            </Link>
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
               {/* User Account / Profile Menu (Graceful for both Authenticated & Guest states) */}
-              <div className="relative" ref={userDropdownRef}>
+              <div className="relative">
                 {isAuthenticated ? (
                   <button
+                    ref={userTriggerRef}
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                     className="flex items-center p-0.5 sm:p-1 rounded-full hover:bg-[#EEDEC4]/60 transition-all cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#702C32]"
                     aria-label="User account menu"
@@ -369,6 +526,7 @@ export function Navbar() {
                   </button>
                 ) : (
                   <button
+                    ref={userTriggerRef}
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                     className="p-1.5 sm:p-2.5 min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center text-[#33251F]/80 hover:text-[#702C32] hover:bg-[#EEDEC4]/60 rounded-full transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#702C32]"
                     aria-label="Account menu"
@@ -379,15 +537,15 @@ export function Navbar() {
                   </button>
                 )}
 
-                <AnimatePresence>
-                  {userDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                      transition={{ duration: 0.18, ease: "easeOut" }}
-                      className="absolute right-0 mt-2.5 w-[calc(100vw-2rem)] max-w-[290px] sm:max-w-xs sm:w-80 rounded-2xl sm:rounded-3xl border border-[#E8D7BE] bg-[#FDF9F0] p-3 sm:p-3.5 shadow-[0_16px_40px_rgba(51,37,31,0.14)] z-50 text-[#33251F] overflow-hidden"
-                    >
+                <OriginAwareMenu
+                  open={userDropdownOpen}
+                  onOpenChange={setUserDropdownOpen}
+                  triggerRef={userTriggerRef}
+                  align="end"
+                  sideOffset={10}
+                  ariaLabel="Account menu"
+                  className="w-[calc(100vw-2rem)] max-w-[290px] sm:max-w-xs sm:w-80 rounded-2xl sm:rounded-3xl border border-[#E8D7BE] bg-[#FDF9F0] p-3 sm:p-3.5 shadow-[0_16px_40px_rgba(51,37,31,0.14)] text-[#33251F] overflow-hidden"
+                >
                       {/* Decorative Mithila gold ribbon accent */}
                       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#702C32] via-[#E8B84E] to-[#702C32]" />
 
@@ -535,9 +693,7 @@ export function Navbar() {
                           </div>
                         </div>
                       )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                </OriginAwareMenu>
               </div>
 
               {/* Shopping Cart Button */}
@@ -804,110 +960,116 @@ export function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* 4. QUICK SEARCH OVERLAY MODAL */}
+      {/* 4. MOBILE EXPANDABLE SEARCH BAR (Directly beneath header) */}
       <AnimatePresence>
         {searchOpen && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSearchOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-              aria-hidden="true"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -20 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-w-xl rounded-3xl bg-[#F8EEDC] border border-[#E8D7BE] p-6 shadow-2xl z-50 overflow-hidden"
-            >
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#E8D7BE]">
-                <div className="flex items-center gap-2 text-xs font-serif font-bold uppercase tracking-[0.2em] text-[#702C32]">
-                  <MithilaLotus className="h-4 w-4 text-[#E8B84E]" />
-                  <span>Search Maghora Flavours</span>
-                </div>
-                <button
-                  onClick={() => setSearchOpen(false)}
-                  className="p-1.5 rounded-full text-[#33251F]/70 hover:text-[#702C32] hover:bg-[#EEDEC4] transition-colors cursor-pointer"
-                  aria-label="Close search"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="relative mb-5">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#7B685F]" />
+          <motion.div
+            id="maghora-mobile-search-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:hidden sticky top-[60px] sm:top-[68px] z-30 overflow-hidden bg-[#FDF9F0] border-b border-[#E8D7BE] shadow-[0_12px_28px_rgba(51,37,31,0.1)]"
+          >
+            <div className="px-3 sm:px-6 py-3 space-y-2.5">
+              <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+                <Search className="absolute left-3.5 h-4 w-4 text-[#7B685F] pointer-events-none" />
                 <input
-                  ref={searchInputRef}
+                  ref={mobileSearchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by flavour, spice, or origin..."
-                  className="w-full h-12 rounded-2xl bg-white border border-[#E8D7BE] pl-12 pr-4 text-sm text-[#33251F] placeholder:text-[#7B685F]/60 focus:outline-none focus:ring-2 focus:ring-[#702C32]/30 shadow-inner"
+                  aria-label="Search Maghora flavours"
+                  className="w-full h-10 rounded-full bg-white border border-[#E8D7BE] pl-10 pr-10 text-xs text-[#33251F] placeholder:text-[#7B685F]/65 focus:outline-none focus:ring-2 focus:ring-[#702C32]/25"
                 />
-              </div>
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3 p-1 text-[#7B685F] hover:text-[#702C32] cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(false)}
+                    className="absolute right-3 p-1 text-[#7B685F] hover:text-[#702C32] cursor-pointer"
+                    aria-label="Close search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </form>
 
-              {/* Real-time search results */}
-              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-64 overflow-y-auto space-y-1.5">
                 {searchQuery.trim() === "" ? (
-                  <div className="text-center py-8 text-xs text-[#7B685F]">
-                    <Sparkles className="h-6 w-6 text-[#E8B84E] mx-auto mb-2" />
-                    <span>Try searching for &quot;Pink Salt&quot;, &quot;Peri Peri&quot;, or &quot;Mint&quot;</span>
+                  <div className="text-center py-4 text-[11px] text-[#7B685F]">
+                    <Sparkles className="h-4 w-4 text-[#E8B84E] mx-auto mb-1" />
+                    <span>Try &quot;Pink Salt&quot;, &quot;Peri Peri&quot;, or &quot;Mint&quot;</span>
                   </div>
                 ) : filteredProducts.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-[#7B685F]">
+                  <div className="text-center py-4 text-[11px] text-[#7B685F]">
                     No matching flavours found for &quot;{searchQuery}&quot;
                   </div>
                 ) : (
-                  filteredProducts.map((p) => {
-                    const img =
-                      p.images?.find((i) => i.isPrimary)?.url ||
-                      p.images?.[0]?.url ||
-                      "/logo-mark.png";
-                    const price = p.variants?.[0]?.pricePaise
-                      ? `₹${(p.variants[0].pricePaise / 100).toFixed(0)}`
-                      : "";
+                  <>
+                    {filteredProducts.slice(0, 6).map((p) => {
+                      const img =
+                        p.images?.find((i) => i.isPrimary)?.url ||
+                        p.images?.[0]?.url ||
+                        "/logo-mark.png";
+                      const price = p.variants?.[0]?.pricePaise
+                        ? `₹${(p.variants[0].pricePaise / 100).toFixed(0)}`
+                        : "";
 
-                    return (
-                      <Link
-                        key={p._id}
-                        href={`/products/${p.slug}`}
-                        onClick={() => setSearchOpen(false)}
-                        className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/80 hover:bg-white border border-[#E8D7BE]/70 transition-all hover:shadow-xs group cursor-pointer"
-                      >
-                        <div className="relative h-12 w-12 rounded-xl bg-[#F8EEDC] overflow-hidden shrink-0 border border-[#E8D7BE]/50">
-                          <Image
-                            src={img}
-                            alt={p.name}
-                            fill
-                            className="object-contain p-1 group-hover:scale-105 transition-transform"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-serif font-bold text-[#33251F] group-hover:text-[#702C32] truncate transition-colors">
-                            {p.name}
-                          </p>
-                          {p.shortDescription && (
-                            <p className="text-[11px] text-[#7B685F] truncate">
-                              {p.shortDescription}
+                      return (
+                        <Link
+                          key={p._id}
+                          href={`/products/${p.slug}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E8D7BE]/60 transition-colors cursor-pointer"
+                        >
+                          <div className="relative h-10 w-10 rounded-lg bg-[#F8EEDC] overflow-hidden shrink-0 border border-[#E8D7BE]/50">
+                            <Image
+                              src={img}
+                              alt={p.name}
+                              fill
+                              className="object-contain p-1"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-serif font-bold text-[#33251F] truncate">
+                              {p.name}
                             </p>
+                            {p.shortDescription && (
+                              <p className="text-[10px] text-[#7B685F] truncate">
+                                {p.shortDescription}
+                              </p>
+                            )}
+                          </div>
+                          {price && (
+                            <span className="text-[11px] font-bold text-[#702C32] shrink-0 font-serif">
+                              {price}
+                            </span>
                           )}
-                        </div>
-                        {price && (
-                          <span className="text-xs font-bold text-[#702C32] shrink-0 font-serif">
-                            {price}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })
+                        </Link>
+                      );
+                    })}
+                    <Link
+                      href={`/products?search=${encodeURIComponent(searchQuery.trim())}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="block text-center pt-1.5 pb-1 text-[11px] font-serif font-bold uppercase tracking-wider text-[#702C32]"
+                    >
+                      View all results →
+                    </Link>
+                  </>
                 )}
               </div>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </>
