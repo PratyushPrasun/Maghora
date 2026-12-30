@@ -9,6 +9,11 @@ import { ProductCard } from "@/components/storefront/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { MithilaLotus } from "@/components/storefront/MithilaMotifs";
+import {
+  TabPillGlide,
+  SkeletonHandoff,
+  ProductCardSkeleton,
+} from "@/components/motion";
 
 function ProductsCatalogueContent() {
   const router = useRouter();
@@ -30,7 +35,7 @@ function ProductsCatalogueContent() {
   const { data: categoriesData } = useCategories();
   const categories = categoriesData || [];
 
-  const { data: productsData, isLoading, error } = useProducts({
+  const { data: productsData, isLoading, error, refetch } = useProducts({
     search: search.trim() || undefined,
     category: selectedCategory || undefined,
     sort,
@@ -142,61 +147,50 @@ function ProductsCatalogueContent() {
         </div>
 
         {/* Category Pills (Desktop) */}
-        <div className="hidden md:flex items-center gap-2 flex-wrap mb-7">
-          <button
-            onClick={() => {
-              resetFilters();
+        <div className="hidden md:block mb-7">
+          <TabPillGlide
+            layoutId="products-category-pill-desktop"
+            ariaLabel="Filter products by category"
+            value={selectedCategory}
+            onChange={(val) => {
+              if (val === "") {
+                resetFilters();
+              } else {
+                handleCategorySelect(val);
+              }
             }}
-            className={`h-8 px-4 rounded-full text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer ${
-              selectedCategory === "" && !search
-                ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                : "border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
-            }`}
-          >
-            Show All Products
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat._id}
-              onClick={() => handleCategorySelect(cat.slug)}
-              className={`h-8 px-4 rounded-full text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                selectedCategory === cat.slug
-                  ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                  : "border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+            items={[
+              { value: "", label: "Show All Products" },
+              ...categories.map((cat) => ({ value: cat.slug, label: cat.name })),
+            ]}
+            buttonClassName="h-8 px-4"
+            inactiveButtonClassName="border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
+            pillClassName="bg-[#702C32] shadow-xs"
+          />
         </div>
 
         {/* Category Pills (Mobile horizontal swipeable strip) */}
-        <div className="flex md:hidden items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-none -mx-4 px-4">
-          <button
-            onClick={() => {
-              resetFilters();
+        <div className="md:hidden overflow-x-auto pb-2 mb-4 scrollbar-none -mx-4 px-4">
+          <TabPillGlide
+            layoutId="products-category-pill-mobile"
+            ariaLabel="Filter products by category"
+            value={selectedCategory}
+            onChange={(val) => {
+              if (val === "") {
+                resetFilters();
+              } else {
+                handleCategorySelect(val);
+              }
             }}
-            className={`h-8 shrink-0 px-3.5 rounded-full text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer ${
-              selectedCategory === "" && !search
-                ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                : "border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
-            }`}
-          >
-            All Products
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat._id}
-              onClick={() => handleCategorySelect(cat.slug)}
-              className={`h-8 shrink-0 px-3.5 rounded-full text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                selectedCategory === cat.slug
-                  ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                  : "border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+            items={[
+              { value: "", label: "All Products" },
+              ...categories.map((cat) => ({ value: cat.slug, label: cat.name })),
+            ]}
+            className="flex-nowrap w-max"
+            buttonClassName="h-8 shrink-0 px-3.5"
+            inactiveButtonClassName="border border-[#E8D7BE] bg-white text-[#33251F]/80 hover:bg-[#F8EEDC]"
+            pillClassName="bg-[#702C32] shadow-xs"
+          />
         </div>
 
         {/* Mobile Filter Sheet */}
@@ -239,47 +233,59 @@ function ProductsCatalogueContent() {
           </div>
         )}
 
-        {/* Products Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="rounded-3xl border border-[#E8D7BE] bg-white p-4 space-y-3 animate-pulse">
-                <div className="aspect-square w-full rounded-2xl bg-[#EEDEC4]/60" />
-                <div className="h-4 w-3/4 rounded bg-[#EEDEC4]/70" />
-                <div className="h-3 w-1/2 rounded bg-[#EEDEC4]/50" />
-              </div>
-            ))}
-          </div>
-        ) : error ? (
-          <div className="rounded-3xl border border-[#E8D7BE] bg-white p-12 text-center max-w-md mx-auto">
-            <p className="text-sm text-[#7B685F]">
-              Could not load flavours. Please try again.
-            </p>
-          </div>
-        ) : products.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#E8D7BE] bg-white/70 p-12 text-center max-w-md mx-auto">
-            <h3 className="text-base font-serif font-bold text-[#33251F]">
-              No flavours match your criteria
-            </h3>
-            <p className="mt-1 text-xs text-[#7B685F]">
-              Try adjusting your search terms or filter selection.
-            </p>
-            <Button
-              onClick={resetFilters}
-              variant="outline"
-              size="sm"
-              className="mt-4 rounded-xl text-xs border-[#E8D7BE]"
-            >
-              Reset Filters
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
-        )}
+        {/* Products Grid with Smooth Skeleton Handoff */}
+        <SkeletonHandoff
+          isLoading={isLoading}
+          skeleton={
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {[...Array(8)].map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
+            </div>
+          }
+        >
+          {error ? (
+            <div className="rounded-3xl border border-[#E8D7BE] bg-white p-12 text-center max-w-md mx-auto space-y-3">
+              <p className="text-sm font-semibold text-[#33251F]">
+                Could not load flavours
+              </p>
+              <p className="text-xs text-[#7B685F]">
+                Please check your connection and try again.
+              </p>
+              <Button
+                onClick={() => refetch()}
+                variant="outline"
+                size="sm"
+                className="rounded-xl text-xs border-[#E8D7BE]"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[#E8D7BE] bg-white/70 p-12 text-center max-w-md mx-auto">
+              <h3 className="text-base font-serif font-bold text-[#33251F]">
+                No flavours match your criteria
+              </h3>
+              <p className="mt-1 text-xs text-[#7B685F]">
+                Try adjusting your search terms or filter selection.
+              </p>
+              <Button
+                onClick={resetFilters}
+                variant="outline"
+                size="sm"
+                className="mt-4 rounded-xl text-xs border-[#E8D7BE]"
+              >
+                Reset Filters
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+        </SkeletonHandoff>
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (

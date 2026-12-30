@@ -7,12 +7,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail, Check, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MithilaLotus, MithilaCorner } from "@/components/storefront/MithilaMotifs";
+import { ActionProgressButton, type ActionButtonState } from "@/components/motion";
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Please enter your email or phone number"),
@@ -26,6 +27,14 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect") || "/";
   const { login, isLoggingIn, isAuthenticated } = useAuth();
+  const [submitState, setSubmitState] = React.useState<ActionButtonState>("idle");
+  const resetTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   const {
     register,
@@ -43,11 +52,17 @@ function LoginForm() {
   }, [isAuthenticated, redirectUrl, router]);
 
   const onSubmit = async (data: LoginFormData) => {
+    if (submitState === "loading") return;
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     try {
+      setSubmitState("loading");
       await login(data);
+      setSubmitState("success");
       router.push(redirectUrl);
     } catch {
       // Toast already shown in hook
+      setSubmitState("error");
+      resetTimerRef.current = setTimeout(() => setSubmitState("idle"), 2000);
     }
   };
 
@@ -116,14 +131,37 @@ function LoginForm() {
               />
             </div>
 
-            <Button
+            <ActionProgressButton
               type="submit"
-              size="lg"
-              isLoading={isLoggingIn}
-              className="w-full rounded-xl font-serif font-bold uppercase tracking-wider text-xs h-11 bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] shadow-md cursor-pointer"
-            >
-              Sign In to Maghora
-            </Button>
+              state={submitState}
+              disabled={isLoggingIn && submitState !== "loading"}
+              className={`w-full rounded-xl font-serif font-bold uppercase tracking-wider text-xs h-11 shadow-md ${
+                submitState === "success"
+                  ? "bg-[#536B42] text-[#F8EEDC]"
+                  : submitState === "error"
+                  ? "bg-[#A3242A] text-white"
+                  : "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC]"
+              }`}
+              idleContent={<span>Sign In to Maghora</span>}
+              loadingContent={
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  <span>Signing In...</span>
+                </>
+              }
+              successContent={
+                <>
+                  <Check className="h-4 w-4 stroke-[2.5] shrink-0" />
+                  <span>Welcome Back</span>
+                </>
+              }
+              errorContent={
+                <>
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>Try Again</span>
+                </>
+              }
+            />
           </form>
 
           {/* Switch to Register */}

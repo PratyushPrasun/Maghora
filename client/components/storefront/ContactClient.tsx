@@ -11,12 +11,16 @@ import {
   MessageCircle,
   Phone,
   ChevronDown,
+  Loader2,
+  Check,
+  AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   MithilaLotus,
   MithilaCorner,
 } from "@/components/storefront/MithilaMotifs";
+import { ActionProgressButton, type ActionButtonState } from "@/components/motion";
 
 const contactSchema = z.object({
   fullName: z
@@ -64,7 +68,7 @@ const FAQS = [
 ];
 
 export function ContactClient() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<ActionButtonState>("idle");
   const [submissionStatus, setSubmissionStatus] = useState<{
     submitted: boolean;
     data?: ContactFormData;
@@ -88,12 +92,21 @@ export function ContactClient() {
   });
 
   const onSubmit = async (data: ContactFormData) => {
-    setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsSubmitting(false);
-
-    setSubmissionStatus({ submitted: true, data });
-    toast.success("Thank you! Your message has been received.");
+    if (submitState === "loading") return;
+    setSubmitState("loading");
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      setSubmitState("success");
+      setTimeout(() => {
+        setSubmissionStatus({ submitted: true, data });
+        setSubmitState("idle");
+      }, 450);
+      toast.success("Thank you! Your message has been received.");
+    } catch {
+      setSubmitState("error");
+      toast.error("Could not send message. Please try again.");
+      setTimeout(() => setSubmitState("idle"), 2000);
+    }
   };
 
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "918893932380";
@@ -335,14 +348,41 @@ export function ContactClient() {
                     )}
                   </div>
 
-                  <button
+                  <ActionProgressButton
                     type="submit"
-                    disabled={isSubmitting}
-                    className="w-full h-11 min-h-[44px] rounded-xl bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC] text-xs font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" />
-                    <span>{isSubmitting ? "Sending..." : "Submit Inquiry"}</span>
-                  </button>
+                    state={submitState}
+                    className={`w-full h-11 min-h-[44px] rounded-xl text-xs font-serif font-bold uppercase tracking-wider shadow-md ${
+                      submitState === "success"
+                        ? "bg-[#536B42] text-[#F8EEDC]"
+                        : submitState === "error"
+                        ? "bg-[#A3242A] text-white"
+                        : "bg-[#702C32] hover:bg-[#551F24] text-[#F8EEDC]"
+                    }`}
+                    idleContent={
+                      <>
+                        <Send className="h-4 w-4 shrink-0" />
+                        <span>Submit Inquiry</span>
+                      </>
+                    }
+                    loadingContent={
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                        <span>Sending...</span>
+                      </>
+                    }
+                    successContent={
+                      <>
+                        <Check className="h-4 w-4 stroke-[2.5] shrink-0" />
+                        <span>Message Sent</span>
+                      </>
+                    }
+                    errorContent={
+                      <>
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span>Try Again</span>
+                      </>
+                    }
+                  />
                 </form>
               )}
             </div>

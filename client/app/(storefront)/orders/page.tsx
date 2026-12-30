@@ -21,13 +21,14 @@ import { formatPrice, formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonHandoff } from "@/components/motion";
 import { MithilaLotus } from "@/components/storefront/MithilaMotifs";
 import { toast } from "sonner";
 
 export default function OrdersPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { data: orders, isLoading: ordersLoading } = useMyOrders();
+  const { data: orders, isLoading: ordersLoading, isError: ordersError, refetch } = useMyOrders();
   const { data: myInvoices } = useMyInvoices();
   const [downloadingId, setDownloadingId] = React.useState<string | null>(null);
 
@@ -118,11 +119,31 @@ export default function OrdersPage() {
           </Link>
         </div>
 
-        {ordersLoading ? (
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-32 w-full rounded-2xl sm:rounded-3xl bg-white" />
-            ))}
+        <SkeletonHandoff
+          isLoading={ordersLoading}
+          skeleton={
+            <div className="space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-32 w-full rounded-2xl sm:rounded-3xl bg-white" />
+              ))}
+            </div>
+          }
+        >
+        {ordersError ? (
+          <div className="p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl border border-[#E8D7BE] bg-white max-w-md mx-auto shadow-xs space-y-3">
+            <AlertCircle className="h-10 w-10 text-rose-600 mx-auto" />
+            <h2 className="text-base font-bold font-serif text-[#33251F]">Could not load your orders</h2>
+            <p className="text-xs text-[#7B685F]">
+              Please check your connection and try again.
+            </p>
+            <Button
+              onClick={() => refetch()}
+              variant="outline"
+              size="sm"
+              className="rounded-xl text-xs border-[#E8D7BE]"
+            >
+              Retry
+            </Button>
           </div>
         ) : !orders || orders.length === 0 ? (
           <div className="p-8 sm:p-16 text-center rounded-2xl sm:rounded-3xl border border-dashed border-[#E8D7BE] bg-white max-w-md mx-auto shadow-xs">
@@ -221,6 +242,7 @@ export default function OrdersPage() {
             ))}
           </div>
         )}
+        </SkeletonHandoff>
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { MotionToggle } from "@/components/motion";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -239,14 +240,14 @@ export default function AdminSettingsPage() {
                       </Badge>
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleToggleAdminStatus(adm.id, adm.isActive)}
-                        className="h-7 text-[11px]"
-                      >
-                        {adm.isActive ? "Deactivate" : "Activate"}
-                      </Button>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <MotionToggle
+                          checked={adm.isActive}
+                          onCheckedChange={() => handleToggleAdminStatus(adm.id, adm.isActive)}
+                          disabled={updateStatusMutation.isPending}
+                          ariaLabel={`${adm.isActive ? "Deactivate" : "Activate"} ${adm.name}`}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}

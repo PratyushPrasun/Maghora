@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
 import { MithilaLotus, MithilaBorderRibbon } from "./MithilaMotifs";
 import { Button } from "@/components/ui/button";
+import { MagneticButton } from "@/components/motion";
 
 interface HeroSlide {
   id: string;
@@ -186,26 +187,30 @@ export function HeroCampaign() {
 
             {/* CTAs */}
             <div className="hero-anim-item flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
-              <Link href="/products" className="shrink-0">
-                <Button
-                  size="lg"
-                  className="w-full sm:w-auto h-13 px-8 rounded-full bg-[#B85C38] hover:bg-[#9A4928] text-white font-semibold text-sm tracking-wide shadow-md hover:shadow-lg transition-all gap-2 group cursor-pointer"
-                >
-                  Shop Now
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </Link>
+              <MagneticButton strength={0.18} maxOffset={5} className="shrink-0">
+                <Link href="/products" className="w-full sm:w-auto">
+                  <Button
+                    size="lg"
+                    className="w-full sm:w-auto h-13 px-8 rounded-full bg-[#B85C38] hover:bg-[#9A4928] text-white font-semibold text-sm tracking-wide shadow-md hover:shadow-lg transition-all gap-2 group cursor-pointer"
+                  >
+                    Shop Now
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </Button>
+                </Link>
+              </MagneticButton>
 
-              <Link href="/#story" className="shrink-0">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full sm:w-auto h-13 px-7 rounded-full border-[#C49A50]/70 bg-white/50 hover:bg-white text-[#292820] font-semibold text-sm hover:border-[#B85C38] transition-colors gap-2 cursor-pointer"
-                >
-                  <Compass className="h-4 w-4 text-[#B85C38]" />
-                  Explore Our Story
-                </Button>
-              </Link>
+              <MagneticButton strength={0.14} maxOffset={4} className="shrink-0">
+                <Link href="/#story" className="w-full sm:w-auto">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="w-full sm:w-auto h-13 px-7 rounded-full border-[#C49A50]/70 bg-white/50 hover:bg-white text-[#292820] font-semibold text-sm hover:border-[#B85C38] transition-colors gap-2 cursor-pointer"
+                  >
+                    <Compass className="h-4 w-4 text-[#B85C38]" />
+                    Explore Our Story
+                  </Button>
+                </Link>
+              </MagneticButton>
             </div>
 
             {/* Assurance footnote */}

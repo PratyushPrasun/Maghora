@@ -14,6 +14,7 @@ import { formatPrice, formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TabPillGlide } from "@/components/motion";
 
 function getOrderStatusBadge(status: string) {
   const map: Record<string, { variant: "success" | "warning" | "default" | "accent" | "destructive"; label: string }> = {
@@ -59,7 +60,7 @@ export default function AdminOrdersPage() {
   const [page, setPage] = useState(1);
   const limit = 15;
 
-  const { data, isLoading } = useAdminOrders({
+  const { data, isLoading, isError, refetch } = useAdminOrders({
     page,
     limit,
     search: search || undefined,
@@ -87,7 +88,7 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div className="relative flex-1 max-w-md w-full">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -98,19 +99,27 @@ export default function AdminOrdersPage() {
             className="h-10 w-full rounded-xl border border-border bg-card pl-10 pr-4 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
-        >
-          <option value="all">All Statuses</option>
-          <option value="pending_payment">Pending Payment</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="processing">Processing</option>
-          <option value="shipped">Shipped</option>
-          <option value="delivered">Delivered</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
+        <div className="overflow-x-auto pb-1 scrollbar-none">
+          <TabPillGlide
+            layoutId="admin-order-status-pill"
+            ariaLabel="Filter orders by status"
+            value={statusFilter}
+            onChange={(val) => { setStatusFilter(val); setPage(1); }}
+            items={[
+              { value: "all", label: "All" },
+              { value: "pending_payment", label: "Pending" },
+              { value: "confirmed", label: "Confirmed" },
+              { value: "processing", label: "Processing" },
+              { value: "shipped", label: "Shipped" },
+              { value: "delivered", label: "Delivered" },
+              { value: "cancelled", label: "Cancelled" },
+            ]}
+            className="flex-nowrap w-max"
+            buttonClassName="h-8 px-3 font-sans font-semibold normal-case tracking-normal text-xs"
+            inactiveButtonClassName="border border-border bg-card text-muted-foreground hover:text-foreground"
+            pillClassName="bg-primary shadow-xs"
+          />
+        </div>
       </div>
 
       {/* Table */}
@@ -139,6 +148,16 @@ export default function AdminOrdersPage() {
                     </td>
                   </tr>
                 ))
+              ) : isError ? (
+                <tr>
+                  <td colSpan={9} className="py-12 text-center space-y-2">
+                    <p className="text-sm font-semibold text-foreground">Failed to load orders</p>
+                    <p className="text-xs text-muted-foreground">Please check your connection and try again.</p>
+                    <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-2 h-8 text-xs">
+                      Retry
+                    </Button>
+                  </td>
+                </tr>
               ) : orders.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-muted-foreground">

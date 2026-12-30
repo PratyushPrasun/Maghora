@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressFormDialog } from "@/components/storefront/AddressFormDialog";
 import { MithilaLotus } from "@/components/storefront/MithilaMotifs";
+import { TabPillGlide } from "@/components/motion";
 import { toast } from "sonner";
 
 const changePasswordSchema = z
@@ -132,42 +133,42 @@ export default function AccountPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start">
           {/* Left Tabs Menu: Horizontal scrollable pills on mobile, vertical sidebar on md+ */}
-          <div className="md:col-span-4 lg:col-span-3 flex flex-row md:flex-col gap-2 overflow-x-auto pb-1 md:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0">
-            <button
-              onClick={() => setActiveTab("profile")}
-              className={`shrink-0 md:w-full flex items-center justify-center md:justify-start gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer text-left whitespace-nowrap min-h-[40px] ${
-                activeTab === "profile"
-                  ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                  : "bg-white text-[#33251F] hover:bg-[#F8EEDC]/60 border border-[#E8D7BE]"
-              }`}
-            >
-              <UserIcon className="h-4 w-4 shrink-0" />
-              <span>Profile Details</span>
-            </button>
+          <div className="md:col-span-4 lg:col-span-3">
+            <div className="md:hidden overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+              <TabPillGlide
+                layoutId="account-tab-pill-mobile"
+                ariaLabel="Account navigation"
+                value={activeTab}
+                onChange={(val) => setActiveTab(val)}
+                items={[
+                  { value: "profile", label: "Profile Details", icon: <UserIcon className="h-4 w-4 shrink-0" /> },
+                  { value: "addresses", label: `Addresses (${addresses.length})`, icon: <MapPin className="h-4 w-4 shrink-0" /> },
+                  { value: "security", label: "Password & Security", icon: <Lock className="h-4 w-4 shrink-0" /> },
+                ]}
+                className="flex-nowrap w-max"
+                buttonClassName="rounded-xl px-3.5 py-2.5 min-h-[40px]"
+                inactiveButtonClassName="bg-white text-[#33251F] hover:bg-[#F8EEDC]/60 border border-[#E8D7BE]"
+                pillClassName="bg-[#702C32] rounded-xl shadow-xs"
+              />
+            </div>
 
-            <button
-              onClick={() => setActiveTab("addresses")}
-              className={`shrink-0 md:w-full flex items-center justify-center md:justify-start gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer text-left whitespace-nowrap min-h-[40px] ${
-                activeTab === "addresses"
-                  ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                  : "bg-white text-[#33251F] hover:bg-[#F8EEDC]/60 border border-[#E8D7BE]"
-              }`}
-            >
-              <MapPin className="h-4 w-4 shrink-0" />
-              <span>Addresses ({addresses.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("security")}
-              className={`shrink-0 md:w-full flex items-center justify-center md:justify-start gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-serif font-bold uppercase tracking-wider transition-all cursor-pointer text-left whitespace-nowrap min-h-[40px] ${
-                activeTab === "security"
-                  ? "bg-[#702C32] text-[#F8EEDC] shadow-xs"
-                  : "bg-white text-[#33251F] hover:bg-[#F8EEDC]/60 border border-[#E8D7BE]"
-              }`}
-            >
-              <Lock className="h-4 w-4 shrink-0" />
-              <span>Password &amp; Security</span>
-            </button>
+            <div className="hidden md:block">
+              <TabPillGlide
+                layoutId="account-tab-pill-desktop"
+                orientation="vertical"
+                ariaLabel="Account navigation"
+                value={activeTab}
+                onChange={(val) => setActiveTab(val)}
+                items={[
+                  { value: "profile", label: "Profile Details", icon: <UserIcon className="h-4 w-4 shrink-0" /> },
+                  { value: "addresses", label: `Addresses (${addresses.length})`, icon: <MapPin className="h-4 w-4 shrink-0" /> },
+                  { value: "security", label: "Password & Security", icon: <Lock className="h-4 w-4 shrink-0" /> },
+                ]}
+                buttonClassName="w-full justify-start rounded-2xl px-4 py-3 min-h-[42px]"
+                inactiveButtonClassName="bg-white text-[#33251F] hover:bg-[#F8EEDC]/60 border border-[#E8D7BE]"
+                pillClassName="bg-[#702C32] rounded-2xl shadow-xs"
+              />
+            </div>
           </div>
 
           {/* Right Tab Content */}

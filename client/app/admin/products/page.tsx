@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { MotionToggle, HoldToConfirmButton } from "@/components/motion";
 
 export default function AdminProductsPage() {
   const [search, setSearch] = useState("");
@@ -206,17 +207,21 @@ export default function AdminProductsPage() {
 
                       {/* Status Toggle */}
                       <td className="py-3 px-4">
-                        <button
-                          onClick={() => handleToggleStatus(product._id, product.isActive)}
-                          disabled={updateStatusMutation.isPending}
-                          className="cursor-pointer"
-                        >
-                          {product.isActive ? (
-                            <Badge variant="success">Active</Badge>
-                          ) : (
-                            <Badge variant="outline">Hidden</Badge>
-                          )}
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <MotionToggle
+                            checked={product.isActive}
+                            onCheckedChange={() => handleToggleStatus(product._id, product.isActive)}
+                            disabled={updateStatusMutation.isPending}
+                            ariaLabel={`Toggle visibility for ${product.name}`}
+                          />
+                          <span
+                            className={`text-[11px] font-semibold ${
+                              product.isActive ? "text-[#536B42]" : "text-muted-foreground"
+                            }`}
+                          >
+                            {product.isActive ? "Active" : "Hidden"}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Actions */}
@@ -306,17 +311,22 @@ export default function AdminProductsPage() {
           <p className="text-sm text-muted-foreground">
             Are you sure you want to delete this product? It will be marked as inactive and removed from public catalogue, preserving historical order records.
           </p>
+          <p className="text-[11px] text-muted-foreground/80 mt-2">
+            Press and hold the button below (or hold Space/Enter when focused) to confirm deletion.
+          </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteId(null)}>
               Cancel
             </Button>
-            <Button
-              variant="destructive"
+            <HoldToConfirmButton
+              onConfirm={handleConfirmDelete}
               isLoading={deleteMutation.isPending}
-              onClick={handleConfirmDelete}
-            >
-              Confirm Delete
-            </Button>
+              holdDurationMs={1200}
+              label="Hold to Delete"
+              holdingLabel="Keep holding..."
+              icon={<Trash2 className="h-4 w-4" />}
+              ariaLabel="Press and hold for 1.2 seconds to confirm soft deletion"
+            />
           </DialogFooter>
         </DialogContent>
       </Dialog>
